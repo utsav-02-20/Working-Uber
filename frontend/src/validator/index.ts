@@ -5,3 +5,5 @@ export {
   validatePassword,
   validateConfirmPassword,
 } from "./password";
+export { validateNumberPlate } from "./numberPlate";
+export { validateCapacity } from "./capacity";

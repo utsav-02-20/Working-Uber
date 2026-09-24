@@ -131,6 +131,9 @@ import UserSignup from "./pages/users/signup.jsx";
 import UserForgotPassword from "./pages/users/forgetPassword.jsx"
 
 import CaptainLogin from "./pages/captain/login.jsx";
+import CaptainSignup from "./pages/captain/signup.jsx";
+import CaptainForgotPassword from "./pages/captain/forgotPassword.jsx"
+
 
 function App() {
   return (
@@ -144,6 +147,8 @@ function App() {
 
       {/* Captain */}
       <Route path="/captainlogin" element={<CaptainLogin />} />
+      <Route path="/captainsignup" element={<CaptainSignup />} />
+      <Route path="/captainforgotpassword" element={<CaptainForgotPassword />} />
     </Routes>
   );
 }
