@@ -18,7 +18,7 @@ const registerValidators = [
     .withMessage("First name must be at least 3 characters long"),
 
   body("fullname.lastName")
-    .optional()
+    .optional({ values: "falsy" })
     .trim()
     .isLength({ min: 3 })
     .withMessage("Last name must be at least 3 characters long"),
@@ -53,13 +53,12 @@ const registerValidators = [
     .withMessage("Vehicle capacity must be at least 1"),
 
   body("vehicle.vehicleType")
-    .isIn(["car", "bike", "auto"])
-    .withMessage("Vehicle type must be car, bike or auto"),
+    .isIn(["car", "bike", "auto", "mini_bus", "traveller", "coach", "large_bus"])
+    .withMessage("Invalid vehicle type"),
 
   body("vehicle.vehicleModel")
+    .optional({ values: "falsy" })
     .trim()
-    .notEmpty()
-    .withMessage("Vehicle model is required")
     .isLength({ min: 3 })
     .withMessage("Vehicle model must be at least 3 characters long"),
 ];
@@ -77,17 +76,53 @@ const loginValidators = [
   body("password").notEmpty().withMessage("Password is required"),
 ];
 
+const forgotPasswordValidators = [
+  body("email")
+    .trim()
+    .notEmpty()
+    .withMessage("Email is required")
+    .isEmail()
+    .withMessage("Please use a valid email address")
+    .normalizeEmail(),
+];
+
+const resetPasswordValidators = [
+  body("token").trim().notEmpty().withMessage("Reset token is required"),
+  body("password")
+    .notEmpty()
+    .withMessage("Password is required")
+    .isLength({ min: 12 })
+    .withMessage("Password must be at least 12 characters long"),
+];
+
 // ============================
 // Register Captain
-// POST /captains/register
+// POST /captain/register
 // ============================
 router.post("/register", registerValidators, captainController.registerCaptain);
 
 // ============================
 // Login Captain
-// POST /captains/login
+// POST /captain/login
 // ============================
 router.post("/login", loginValidators, captainController.loginCaptain);
+
+// ============================
+// Forgot / Reset Password Captain
+// POST /captain/forgot-password
+// POST /captain/reset-password
+// ============================
+router.post(
+  "/forgot-password",
+  forgotPasswordValidators,
+  captainController.forgotPassword,
+);
+
+router.post(
+  "/reset-password",
+  resetPasswordValidators,
+  captainController.resetPassword,
+);
 
 // ============================
 // Captain Profile

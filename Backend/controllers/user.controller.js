@@ -3,6 +3,11 @@
 const userService = require("../services/user.service.js");
 const { validationResult } = require("express-validator");
 const BlacklistToken = require("../models/blacklist.model");
+const UserModel = require("../models/user.model");
+const {
+  createResetToken,
+  resetPasswordWithToken,
+} = require("../services/passwordReset.service");
 
 // ============================
 // Register User Controller
@@ -21,6 +26,13 @@ module.exports.register = async (req, res) => {
       fullname,
       email,
       password,
+    });
+
+    res.cookie("token", token, {
+      httpOnly: true,
+      secure: req.secure || req.headers["x-forwarded-proto"] === "https",
+      sameSite: "lax",
+      maxAge: 24 * 60 * 60 * 1000 * 7,
     });
 
     return res.status(201).json({
@@ -51,7 +63,7 @@ module.exports.loginUser = async (req, res) => {
     // Save JWT in cookie
     res.cookie("token", token, {
       httpOnly: true,
-      secure: false, // true in production with HTTPS
+      secure: req.secure || req.headers["x-forwarded-proto"] === "https",
       sameSite: "lax",
       maxAge: 24 * 60 * 60 * 1000 * 7, // 7 days
     });
@@ -86,6 +98,58 @@ module.exports.getProfile = async (req, res) => {
 };
 
 // ============================
+// Forgot Password Controller
+// POST /users/forgot-password
+// ============================
+module.exports.forgotPassword = async (req, res) => {
+  const errors = validationResult(req);
+
+  if (!errors.isEmpty()) {
+    return res.status(400).json({ errors: errors.array() });
+  }
+
+  try {
+    const { email } = req.body;
+    const result = await createResetToken(UserModel, email);
+
+    return res.status(200).json({
+      message:
+        "If an account with that email exists, a password reset link has been sent.",
+      ...(process.env.NODE_ENV !== "production" && result.found
+        ? { resetToken: result.resetToken }
+        : {}),
+    });
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+};
+
+// ============================
+// Reset Password Controller
+// POST /users/reset-password
+// ============================
+module.exports.resetPassword = async (req, res) => {
+  const errors = validationResult(req);
+
+  if (!errors.isEmpty()) {
+    return res.status(400).json({ errors: errors.array() });
+  }
+
+  try {
+    const { token, password } = req.body;
+    await resetPasswordWithToken(UserModel, token, password, {
+      hashBeforeSave: true,
+    });
+
+    return res.status(200).json({
+      message: "Password reset successful",
+    });
+  } catch (error) {
+    return res.status(400).json({ error: error.message });
+  }
+};
+
+// ============================
 // Logout User Controller
 // POST /users/logout
 // ============================
@@ -107,5 +171,57 @@ module.exports.logoutUser = async (req, res) => {
     return res.status(500).json({
       error: error.message,
     });
+  }
+};
+
+// ============================
+// Forgot Password Controller
+// POST /users/forgot-password
+// ============================
+module.exports.forgotPassword = async (req, res) => {
+  const errors = validationResult(req);
+
+  if (!errors.isEmpty()) {
+    return res.status(400).json({ errors: errors.array() });
+  }
+
+  try {
+    const { email } = req.body;
+    const result = await createResetToken(UserModel, email);
+
+    return res.status(200).json({
+      message:
+        "If an account with that email exists, a password reset link has been sent.",
+      ...(process.env.NODE_ENV !== "production" && result.found
+        ? { resetToken: result.resetToken }
+        : {}),
+    });
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+};
+
+// ============================
+// Reset Password Controller
+// POST /users/reset-password
+// ============================
+module.exports.resetPassword = async (req, res) => {
+  const errors = validationResult(req);
+
+  if (!errors.isEmpty()) {
+    return res.status(400).json({ errors: errors.array() });
+  }
+
+  try {
+    const { token, password } = req.body;
+    await resetPasswordWithToken(UserModel, token, password, {
+      hashBeforeSave: true,
+    });
+
+    return res.status(200).json({
+      message: "Password reset successful",
+    });
+  } catch (error) {
+    return res.status(400).json({ error: error.message });
   }
 };

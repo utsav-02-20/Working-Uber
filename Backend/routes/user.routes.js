@@ -20,7 +20,7 @@ const registerValidators = [
     .withMessage("First name must be at least 3 characters long"),
 
   body("fullname.lastName")
-    .optional()
+    .optional({ values: "falsy" })
     .trim()
     .isLength({ min: 3 })
     .withMessage("Last name must be at least 3 characters long"),
@@ -38,7 +38,7 @@ const registerValidators = [
     .withMessage("Password is required")
     .isLength({ min: 12 })
     .withMessage("Password must be at least 12 characters long")
-    .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{12,}$/)
+    .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s])\S{12,}$/)
     .withMessage(
       "Password must contain uppercase, lowercase, number and special character",
     ),
@@ -57,6 +57,29 @@ const loginValidators = [
   body("password").notEmpty().withMessage("Password is required"),
 ];
 
+const forgotPasswordValidators = [
+  body("email")
+    .trim()
+    .notEmpty()
+    .withMessage("Email is required")
+    .isEmail()
+    .withMessage("Please use a valid email address")
+    .normalizeEmail(),
+];
+
+const resetPasswordValidators = [
+  body("token").trim().notEmpty().withMessage("Reset token is required"),
+  body("password")
+    .notEmpty()
+    .withMessage("Password is required")
+    .isLength({ min: 12 })
+    .withMessage("Password must be at least 12 characters long")
+    .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s])\S{12,}$/)
+    .withMessage(
+      "Password must contain uppercase, lowercase, number and special character",
+    ),
+];
+
 // ============================
 // Register Route
 // POST /users/register
@@ -68,6 +91,23 @@ router.post("/register", registerValidators, userController.register);
 // POST /users/login
 // ============================
 router.post("/login", loginValidators, userController.loginUser);
+
+// ============================
+// Forgot / Reset Password Routes
+// POST /users/forgot-password
+// POST /users/reset-password
+// ============================
+router.post(
+  "/forgot-password",
+  forgotPasswordValidators,
+  userController.forgotPassword,
+);
+
+router.post(
+  "/reset-password",
+  resetPasswordValidators,
+  userController.resetPassword,
+);
 
 // ============================
 // Profile Route

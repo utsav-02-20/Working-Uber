@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const { getCaptainsDB } = require("../db/db");
 
 const captainSchema = new mongoose.Schema(
   {
@@ -40,6 +41,16 @@ const captainSchema = new mongoose.Schema(
       default: null,
     },
 
+    resetPasswordToken: {
+      type: String,
+      select: false,
+    },
+
+    resetPasswordExpires: {
+      type: Date,
+      select: false,
+    },
+
     isAvailable: {
       type: Boolean,
       default: false,
@@ -75,12 +86,12 @@ const captainSchema = new mongoose.Schema(
       vehicleType: {
         type: String,
         required: true,
-        enum: ["car", "bike", "auto"],
+        enum: ["car", "bike", "auto", "mini_bus", "traveller", "coach", "large_bus"],
       },
       vehicleModel: {
-        type: String, 
-        require: true, 
-        minlength:[8 , "Enter valid Vehicle Model"],
+        type: String,
+        trim: true,
+        minlength: [3, "Vehicle model must be at least 3 characters long"],
       },
     },
   },
@@ -116,4 +127,4 @@ captainSchema.pre("save", async function () {
 
   this.password = await bcrypt.hash(this.password, 10);
 });
-module.exports = mongoose.model("Captain", captainSchema);
+module.exports = getCaptainsDB().model("Captain", captainSchema);

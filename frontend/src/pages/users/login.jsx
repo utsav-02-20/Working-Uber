@@ -1,45 +1,61 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Mail, Lock, Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
-import { validateEmail, validatePassword } from "../../validator";
+import { validateEmail } from "../../validator";
+import { loginUser } from "../../api/auth";
 import bgImage from "../../assets/login_bg_image_user.png";
 
 export default function UserLogin() {
+  const navigate = useNavigate();
+
   // Form State
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   // Error State
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
+  const [submitError, setSubmitError] = useState("");
 
   // Email Validation
   const handleEmailChange = (e) => {
     const value = e.target.value;
     setEmail(value);
     setEmailError(validateEmail(value) || "");
+    setSubmitError("");
   };
 
   // Password Validation
   const handlePasswordChange = (e) => {
     const value = e.target.value;
     setPassword(value);
-    setPasswordError(validatePassword(value) || "");
+    setPasswordError(value ? "" : "Password is required");
+    setSubmitError("");
   };
 
   // Submit
-  const handleLogin = () => {
+  const handleLogin = async (e) => {
+    e.preventDefault();
     const emailErr = validateEmail(email);
-    const passErr = validatePassword(password);
+    const passErr = password ? null : "Password is required";
 
     setEmailError(emailErr || "");
     setPasswordError(passErr || "");
+    setSubmitError("");
 
     if (emailErr || passErr) return;
 
-    // Backend API Call
-    // axios.post("/users/login", { email, password });
+    setLoading(true);
+    try {
+      await loginUser({ email: email.trim(), password });
+      navigate("/userhome");
+    } catch (err) {
+      setSubmitError(err.message || "Failed to login");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -69,7 +85,8 @@ export default function UserLogin() {
             </p>
 
             {/* Form */}
-            <div className="mt-8 space-y-3">
+            <form onSubmit={handleLogin}>
+              <div className="mt-8 space-y-3">
               {/* Email */}
               <div className="flex gap-3 rounded-2xl bg-[#faf8f5] border border-black/5 p-4">
                 <Mail size={16} className="mt-0.5 opacity-40" />
@@ -138,17 +155,25 @@ export default function UserLogin() {
               </div>
             </div>
 
-            {/* Login Button */}
-            <button
-              onClick={handleLogin}
-              className="mt-6 w-full h-[52px] rounded-full bg-black text-white text-[14px] font-medium tracking-wide flex items-center justify-between px-6 hover:bg-zinc-900 transition"
-            >
-              Continue to login
+              {submitError && (
+                <p className="mt-4 rounded-xl bg-red-50 border border-red-200 px-4 py-2.5 text-xs text-red-600">
+                  {submitError}
+                </p>
+              )}
 
-              <span className="h-8 w-8 rounded-full bg-white text-black grid place-items-center">
-                <ArrowRight size={16} />
-              </span>
-            </button>
+              {/* Login Button */}
+              <button
+                type="submit"
+                disabled={loading}
+                className="mt-6 w-full h-[52px] rounded-full bg-black text-white text-[14px] font-medium tracking-wide flex items-center justify-between px-6 hover:bg-zinc-900 transition disabled:opacity-60 cursor-pointer"
+              >
+                {loading ? "Logging in..." : "Continue to login"}
+
+                <span className="h-8 w-8 rounded-full bg-white text-black grid place-items-center">
+                  <ArrowRight size={16} />
+                </span>
+              </button>
+            </form>
 
             {/* Links */}
             <div className="mt-6 flex justify-between text-[12px]">

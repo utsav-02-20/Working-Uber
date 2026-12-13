@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, User, Mail, Lock, Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 
@@ -7,9 +7,12 @@ import {
   validatePassword,
   validateConfirmPassword,
 } from "../../validator";
+import { registerUser } from "../../api/auth";
 
 export default function UserSignup() {
+  const navigate = useNavigate();
   const [showPass, setShowPass] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   // Form State
   const [firstName, setFirstName] = useState("");
@@ -19,15 +22,34 @@ export default function UserSignup() {
   const [confirmPassword, setConfirmPassword] = useState("");
 
   // Validation State
+  const [firstNameError, setFirstNameError] = useState("");
+  const [lastNameError, setLastNameError] = useState("");
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [confirmPasswordError, setConfirmPasswordError] = useState("");
+  const [submitError, setSubmitError] = useState("");
+
+  const validateFirstName = (value) => {
+    const trimmed = value.trim();
+    if (!trimmed) return "First name is required";
+    if (trimmed.length < 3) return "First name must be at least 3 characters";
+    return null;
+  };
+
+  const validateLastName = (value) => {
+    const trimmed = value.trim();
+    if (trimmed && trimmed.length < 3) {
+      return "Last name must be at least 3 characters";
+    }
+    return null;
+  };
 
   // Email Validation
   const handleEmailChange = (e) => {
     const value = e.target.value;
     setEmail(value);
     setEmailError(validateEmail(value) || "");
+    setSubmitError("");
   };
 
   // Password Validation
@@ -36,6 +58,7 @@ export default function UserSignup() {
     setPassword(value);
 
     setPasswordError(validatePassword(value) || "");
+    setSubmitError("");
 
     // Revalidate confirm password when password changes
     if (confirmPassword) {
@@ -53,6 +76,42 @@ export default function UserSignup() {
     setConfirmPasswordError(
       validateConfirmPassword(password, value) || ""
     );
+    setSubmitError("");
+  };
+
+  const handleSignup = async (e) => {
+    e.preventDefault();
+    const firstErr = validateFirstName(firstName);
+    const lastErr = validateLastName(lastName);
+    const emailErr = validateEmail(email);
+    const passErr = validatePassword(password);
+    const confirmErr = validateConfirmPassword(password, confirmPassword);
+
+    setFirstNameError(firstErr || "");
+    setLastNameError(lastErr || "");
+    setEmailError(emailErr || "");
+    setPasswordError(passErr || "");
+    setConfirmPasswordError(confirmErr || "");
+    setSubmitError("");
+
+    if (firstErr || lastErr || emailErr || passErr || confirmErr) return;
+
+    setLoading(true);
+    try {
+      await registerUser({
+        fullname: {
+          firstName: firstName.trim(),
+          ...(lastName.trim() ? { lastName: lastName.trim() } : {}),
+        },
+        email: email.trim(),
+        password,
+      });
+      navigate("/userhome");
+    } catch (err) {
+      setSubmitError(err.message || "Failed to create account");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -78,42 +137,61 @@ export default function UserSignup() {
           </p>
 
           {/* Form */}
-          <div className="mt-8 space-y-3">
-            {/* First + Last Name */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="flex gap-3 rounded-2xl bg-[#faf8f5] border border-black/5 p-4">
-                <User size={16} className="mt-0.5 opacity-40 shrink-0" />
+          <form onSubmit={handleSignup} noValidate>
+            <div className="mt-8 space-y-3">
+              {/* First + Last Name */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="flex gap-3 rounded-2xl bg-[#faf8f5] border border-black/5 p-4">
+                  <User size={16} className="mt-0.5 opacity-40 shrink-0" />
 
-                <div className="flex-1">
-                  <p className="text-[10px] uppercase tracking-widest opacity-40 font-medium">
-                    First Name *
-                  </p>
+                  <div className="flex-1">
+                    <p className="text-[10px] uppercase tracking-widest opacity-40 font-medium">
+                      First Name *
+                    </p>
 
-                  <input
-                    required
-                    value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
-                    placeholder="Utsav"
-                    className="w-full bg-transparent outline-none text-[14px] font-medium mt-1 placeholder:opacity-30"
-                  />
+                    <input
+                      required
+                      value={firstName}
+                      onChange={(e) => {
+                        setFirstName(e.target.value);
+                        setFirstNameError(validateFirstName(e.target.value) || "");
+                        setSubmitError("");
+                      }}
+                      placeholder="Utsav"
+                      className={`w-full bg-transparent outline-none text-[14px] font-medium mt-1 placeholder:opacity-30 border-b pb-1 ${
+                        firstNameError ? "border-red-500" : "border-transparent"
+                      }`}
+                    />
+                    {firstNameError && (
+                      <p className="text-red-500 text-xs mt-1">{firstNameError}</p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex gap-3 rounded-2xl bg-[#faf8f5] border border-black/5 p-4">
+                  <div className="flex-1">
+                    <p className="text-[10px] uppercase tracking-widest opacity-40 font-medium">
+                      Last Name
+                    </p>
+
+                    <input
+                      value={lastName}
+                      onChange={(e) => {
+                        setLastName(e.target.value);
+                        setLastNameError(validateLastName(e.target.value) || "");
+                        setSubmitError("");
+                      }}
+                      placeholder="Kumar"
+                      className={`w-full bg-transparent outline-none text-[14px] font-medium mt-1 placeholder:opacity-30 border-b pb-1 ${
+                        lastNameError ? "border-red-500" : "border-transparent"
+                      }`}
+                    />
+                    {lastNameError && (
+                      <p className="text-red-500 text-xs mt-1">{lastNameError}</p>
+                    )}
+                  </div>
                 </div>
               </div>
-
-              <div className="flex gap-3 rounded-2xl bg-[#faf8f5] border border-black/5 p-4">
-                <div className="flex-1">
-                  <p className="text-[10px] uppercase tracking-widest opacity-40 font-medium">
-                    Last Name
-                  </p>
-
-                  <input
-                    value={lastName}
-                    onChange={(e) => setLastName(e.target.value)}
-                    placeholder="Kumar"
-                    className="w-full bg-transparent outline-none text-[14px] font-medium mt-1 placeholder:opacity-30"
-                  />
-                </div>
-              </div>
-            </div>
 
             {/* Email */}
             <div className="flex gap-3 rounded-2xl bg-[#faf8f5] border border-black/5 p-4">
@@ -228,14 +306,25 @@ export default function UserSignup() {
             </p>
           </div>
 
-          {/* Button */}
-          <button className="mt-6 w-full h-[52px] rounded-full bg-black text-white text-[14px] font-medium tracking-wide flex items-center justify-between px-6 hover:bg-zinc-900 transition">
-            Create account
+            {submitError && (
+              <p className="mt-4 rounded-xl bg-red-50 border border-red-200 px-4 py-2.5 text-xs text-red-600">
+                {submitError}
+              </p>
+            )}
 
-            <span className="h-8 w-8 rounded-full bg-white text-black grid place-items-center">
-              <ArrowRight size={16} />
-            </span>
-          </button>
+            {/* Button */}
+            <button
+              type="submit"
+              disabled={loading}
+              className="mt-6 w-full h-[52px] rounded-full bg-black text-white text-[14px] font-medium tracking-wide flex items-center justify-between px-6 hover:bg-zinc-900 transition disabled:opacity-60 cursor-pointer"
+            >
+              {loading ? "Creating account..." : "Create account"}
+
+              <span className="h-8 w-8 rounded-full bg-white text-black grid place-items-center">
+                <ArrowRight size={16} />
+              </span>
+            </button>
+          </form>
 
           {/* Footer */}
           <div className="mt-6 text-center text-[12px]">

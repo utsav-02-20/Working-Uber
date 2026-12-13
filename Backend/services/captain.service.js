@@ -17,8 +17,7 @@ module.exports.register = async ({
     !vehicle?.color ||
     !vehicle?.plate ||
     !vehicle?.capacity ||
-    !vehicle?.vehicleType ||
-    !vehicle?.vehicleModel 
+    !vehicle?.vehicleType
   ) {
     throw new Error("Missing required fields");
   }
@@ -30,22 +29,30 @@ module.exports.register = async ({
     throw new Error("Email already in use");
   }
 
-  // Hash password
-  const hashedPassword = await CaptainModel.hashPassword(password);
+  // Check if vehicle plate already exists
+  const normalizedPlate = vehicle.plate.trim().toUpperCase().replace(/\s+/g, "");
+  const existingPlate = await CaptainModel.findOne({ "vehicle.plate": normalizedPlate });
 
-  // Create captain
+  if (existingPlate) {
+    throw new Error("Vehicle plate already registered");
+  }
+
+  // Create captain (captainSchema pre-save hook hashes password)
   const captain = await CaptainModel.create({
     fullname: {
-      firstName: fullname.firstName,
-      lastName: fullname.lastName,
+      firstName: fullname.firstName.trim(),
+      ...(fullname.lastName?.trim() ? { lastName: fullname.lastName.trim() } : {}),
     },
     email,
     password,
     vehicle: {
-      color: vehicle.color,
-      plate: vehicle.plate,
+      color: vehicle.color.trim(),
+      plate: normalizedPlate,
       capacity: vehicle.capacity,
       vehicleType: vehicle.vehicleType,
+      ...(vehicle.vehicleModel?.trim()
+        ? { vehicleModel: vehicle.vehicleModel.trim() }
+        : {}),
     },
   });
 

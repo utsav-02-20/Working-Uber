@@ -24,8 +24,8 @@ module.exports.register = async ({ fullname, email, password }) => {
     // Create user
     const user = await UserModel.create({
         fullname: {
-            firstName: fullname.firstName,
-            lastName: fullname.lastName
+            firstName: fullname.firstName.trim(),
+            ...(fullname.lastName?.trim() ? { lastName: fullname.lastName.trim() } : {})
         },
         email,
         password: hashedPassword

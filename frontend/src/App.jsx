@@ -128,11 +128,13 @@ import Home from "./pages/home.jsx";
 
 import UserLogin from "./pages/users/login.jsx";
 import UserSignup from "./pages/users/signup.jsx";
-import UserForgotPassword from "./pages/users/forgetPassword.jsx"
+import UserForgotPassword from "./pages/users/forgetPassword.jsx";
+import UserHome from "./pages/users/home.jsx";
 
 import CaptainLogin from "./pages/captain/login.jsx";
 import CaptainSignup from "./pages/captain/signup.jsx";
-import CaptainForgotPassword from "./pages/captain/forgotPassword.jsx"
+import CaptainForgotPassword from "./pages/captain/forgotPassword.jsx";
+import CaptainHome from "./pages/captain/home.jsx";
 
 
 function App() {
@@ -144,11 +146,13 @@ function App() {
       <Route path="/userlogin" element={<UserLogin />} />
       <Route path="/usersignup" element={<UserSignup />} />
       <Route path="/userforgotpassword" element={<UserForgotPassword />} />
+      <Route path="/userhome" element={<UserHome />} />
 
       {/* Captain */}
       <Route path="/captainlogin" element={<CaptainLogin />} />
       <Route path="/captainsignup" element={<CaptainSignup />} />
       <Route path="/captainforgotpassword" element={<CaptainForgotPassword />} />
+      <Route path="/captainhome" element={<CaptainHome />} />
     </Routes>
   );
 }

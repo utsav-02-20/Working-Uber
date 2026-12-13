@@ -1,4 +1,4 @@
-# Captain Authentication API Documentation
+/*# Captain Authentication API Documentation
 
 This document describes all authentication-related endpoints for **Captain (Driver)** in the Uber Clone backend.
 

@@ -3,14 +3,14 @@
 // Minimum 12 characters, at least 1 uppercase, 1 lowercase, 1 number and 1 special character.
 export function validatePassword(password: string): string | null {
   const passwordRegex =
-    /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{12,}$/;
+    /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s])\S{12,}$/;
 
   if (!password.trim()) {
     return "Password is required";
   }
 
   if (!passwordRegex.test(password)) {
-    return "Password must be at least 12 characters and include an uppercase letter, lowercase letter, number, and special character.";
+    return "Password must be at least 12 characters and include an uppercase letter, lowercase letter, number, and special character (no spaces).";
   }
 
   return null;

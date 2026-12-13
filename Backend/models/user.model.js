@@ -3,6 +3,7 @@
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const { getUsersDB } = require("../db/db");
 
 // ============================
 // User Schema
@@ -37,17 +38,23 @@ const userSchema = new mongoose.Schema(
             type: String,
             required: true,
             minlength: [12, "Password must be at least 12 characters long"],
-            select: false, // Hide password in queries by default
-            match: [
-                /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{12,}$/,
-                "Password must contain uppercase, lowercase, number and special character"
-            ]
+            select: false // Hide password in queries by default
         },
 
         // Used later for realtime ride updates
         socketId: {
             type: String,
             default: null
+        },
+
+        resetPasswordToken: {
+            type: String,
+            select: false
+        },
+
+        resetPasswordExpires: {
+            type: Date,
+            select: false
         }
     },
     {
@@ -94,7 +101,7 @@ userSchema.set("toJSON", {
     }
 });
 
-// Create model
-const UserModel = mongoose.model("User", userSchema);
+// Create model on dedicated users database
+const UserModel = getUsersDB().model("User", userSchema);
 
 module.exports = UserModel;

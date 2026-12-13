@@ -1,31 +1,49 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Mail, Lock, Eye, EyeOff, Truck, BadgeCheck } from "lucide-react";
 import { useState } from "react";
-import { validateEmail, validatePassword } from "../../validator";
+import { validateEmail } from "../../validator";
+import { loginCaptain } from "../../api/auth";
 
 export default function CaptainLogin() {
+  const navigate = useNavigate();
   const [showPass, setShowPass] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
+  const [submitError, setSubmitError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleEmailChange = (e) => {
     const value = e.target.value;
     setEmail(value);
     setEmailError(validateEmail(value) || "");
+    setSubmitError("");
   };
   const handlePasswordChange = (e) => {
     const value = e.target.value;
     setPassword(value);
-    setPasswordError(validatePassword(value) || "");
+    setPasswordError(value ? "" : "Password is required");
+    setSubmitError("");
   };
-  const handleLogin = () => {
+  const handleLogin = async (e) => {
+    e.preventDefault();
     const emailErr = validateEmail(email);
-    const passErr = validatePassword(password);
+    const passErr = password ? null : "Password is required";
     setEmailError(emailErr || "");
     setPasswordError(passErr || "");
+    setSubmitError("");
     if (emailErr || passErr) return;
+
+    setLoading(true);
+    try {
+      await loginCaptain({ email: email.trim(), password });
+      navigate("/captainhome");
+    } catch (err) {
+      setSubmitError(err.message || "Failed to login");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -70,36 +88,43 @@ export default function CaptainLogin() {
 
           <div className="p-7 lg:p-8 bg-white">
             <p className="text-[11px] tracking-widest uppercase opacity-40">Enter your captain credentials</p>
-            <div className="mt-6 space-y-4">
-              <div className="flex gap-3 rounded-2xl bg-[#faf8f5] border border-black/5 p-4">
-                <Mail size={16} className="mt-1 opacity-40" />
-                <div className="flex-1">
-                  <p className="text-[10px] uppercase tracking-widest opacity-40 font-medium">Email *</p>
-                  <input type="email" value={email} onChange={handleEmailChange} placeholder="captain@email.com" className={`w-full bg-transparent outline-none text-[14px] font-medium mt-1 border-b pb-2 transition-colors placeholder:opacity-30 ${emailError ? "border-red-500" : "border-black/20 focus:border-black"}`} />
-                  {emailError && <p className="text-[11px] text-red-500 mt-2">{emailError}</p>}
-                </div>
-              </div>
-              <div>
+            <form onSubmit={handleLogin}>
+              <div className="mt-6 space-y-4">
                 <div className="flex gap-3 rounded-2xl bg-[#faf8f5] border border-black/5 p-4">
-                  <Lock size={16} className="mt-1 opacity-40" />
+                  <Mail size={16} className="mt-1 opacity-40" />
                   <div className="flex-1">
-                    <p className="text-[10px] uppercase tracking-widest opacity-40 font-medium">Password *</p>
-                    <input type={showPass ? "text" : "password"} value={password} onChange={handlePasswordChange} placeholder="••••••••••••" className={`w-full bg-transparent outline-none text-[14px] font-medium mt-1 border-b pb-2 transition-colors placeholder:opacity-30 ${passwordError ? "border-red-500" : "border-black/20 focus:border-black"}`} />
-                    {passwordError && <p className="text-[11px] text-red-500 mt-2">{passwordError}</p>}
+                    <p className="text-[10px] uppercase tracking-widest opacity-40 font-medium">Email *</p>
+                    <input type="email" value={email} onChange={handleEmailChange} placeholder="captain@email.com" className={`w-full bg-transparent outline-none text-[14px] font-medium mt-1 border-b pb-2 transition-colors placeholder:opacity-30 ${emailError ? "border-red-500" : "border-black/20 focus:border-black"}`} />
+                    {emailError && <p className="text-[11px] text-red-500 mt-2">{emailError}</p>}
                   </div>
-                  <button type="button" onClick={() => setShowPass(!showPass)}>
-                    {showPass ? <EyeOff size={16} className="opacity-30 hover:opacity-60 transition" /> : <Eye size={16} className="opacity-30 hover:opacity-60 transition" />}
-                  </button>
                 </div>
-                <div className="mt-2 flex justify-end">
-                  <Link to="/captainforgotpassword" className="text-[11px] opacity-60 hover:opacity-100 underline">Forgot captain password?</Link>
+                <div>
+                  <div className="flex gap-3 rounded-2xl bg-[#faf8f5] border border-black/5 p-4">
+                    <Lock size={16} className="mt-1 opacity-40" />
+                    <div className="flex-1">
+                      <p className="text-[10px] uppercase tracking-widest opacity-40 font-medium">Password *</p>
+                      <input type={showPass ? "text" : "password"} value={password} onChange={handlePasswordChange} placeholder="••••••••••••" className={`w-full bg-transparent outline-none text-[14px] font-medium mt-1 border-b pb-2 transition-colors placeholder:opacity-30 ${passwordError ? "border-red-500" : "border-black/20 focus:border-black"}`} />
+                      {passwordError && <p className="text-[11px] text-red-500 mt-2">{passwordError}</p>}
+                    </div>
+                    <button type="button" onClick={() => setShowPass(!showPass)}>
+                      {showPass ? <EyeOff size={16} className="opacity-30 hover:opacity-60 transition" /> : <Eye size={16} className="opacity-30 hover:opacity-60 transition" />}
+                    </button>
+                  </div>
+                  <div className="mt-2 flex justify-end">
+                    <Link to="/captainforgotpassword" className="text-[11px] opacity-60 hover:opacity-100 underline">Forgot captain password?</Link>
+                  </div>
                 </div>
               </div>
-            </div>
-            <button onClick={handleLogin} className="mt-8 w-full h-[52px] rounded-full bg-black text-white text-[14px] font-medium flex items-center justify-between px-6 hover:bg-zinc-900 transition">
-              Login as Captain
-              <span className="h-8 w-8 rounded-full bg-white text-black grid place-items-center"><ArrowRight size={16} /></span>
-            </button>
+              {submitError && (
+                <p className="mt-4 rounded-xl bg-red-50 border border-red-200 px-4 py-2.5 text-xs text-red-600">
+                  {submitError}
+                </p>
+              )}
+              <button type="submit" disabled={loading} className="mt-8 w-full h-[52px] rounded-full bg-black text-white text-[14px] font-medium flex items-center justify-between px-6 hover:bg-zinc-900 transition disabled:opacity-60 cursor-pointer">
+                {loading ? "Logging in..." : "Login as Captain"}
+                <span className="h-8 w-8 rounded-full bg-white text-black grid place-items-center"><ArrowRight size={16} /></span>
+              </button>
+            </form>
             <div className="mt-6 text-center text-[12px]">
               <span className="opacity-60">New Captain? </span>
               <Link to="/captainsignup" className="font-medium underline">Register your car</Link>

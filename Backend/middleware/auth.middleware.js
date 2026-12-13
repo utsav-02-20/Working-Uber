@@ -7,8 +7,8 @@ const BlacklistToken = require("../models/blacklist.model");
 module.exports.authUser = async (req, res, next) => {
   try {
     const token =
-      req.cookies?.token ||
-      req.header("Authorization")?.replace("Bearer ", "");
+      req.header("Authorization")?.replace("Bearer ", "").trim() ||
+      req.cookies?.token;
 
     if (!token) {
       return res.status(401).json({ error: "Access denied. No token provided." });
@@ -40,8 +40,8 @@ module.exports.authUser = async (req, res, next) => {
 module.exports.authCaptain = async (req, res, next) => {
   try {
     const token =
-      req.cookies?.token ||
-      req.header("Authorization")?.replace("Bearer ", "");
+      req.header("Authorization")?.replace("Bearer ", "").trim() ||
+      req.cookies?.token;
 
     if (!token) {
       return res.status(401).json({ error: "Access denied. No token provided." });

@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   User,
@@ -20,9 +20,12 @@ import {
   validateNumberPlate,
   validateCapacity,
 } from "../../validator";
+import { registerCaptain } from "../../api/auth";
 
 export default function CaptainSignup() {
+  const navigate = useNavigate();
   const [showPass, setShowPass] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   // Personal Details
   const [firstName, setFirstName] = useState("");
@@ -41,11 +44,41 @@ export default function CaptainSignup() {
   const [vehicleType, setVehicleType] = useState("");
 
   // Validation Errors
+  const [firstNameError, setFirstNameError] = useState("");
+  const [lastNameError, setLastNameError] = useState("");
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [confirmPasswordError, setConfirmPasswordError] = useState("");
+  const [colorError, setColorError] = useState("");
+  const [modelError, setModelError] = useState("");
   const [plateError, setPlateError] = useState("");
   const [capacityError, setCapacityError] = useState("");
+  const [submitError, setSubmitError] = useState("");
+
+  const validateFirstName = (value) => {
+    const trimmed = value.trim();
+    if (!trimmed) return "First name is required";
+    if (trimmed.length < 3) return "First name must be at least 3 characters";
+    return null;
+  };
+
+  const validateLastName = (value) => {
+    const trimmed = value.trim();
+    if (trimmed && trimmed.length < 3) {
+      return "Last name must be at least 3 characters";
+    }
+    return null;
+  };
+
+  const validateColor = (value) =>
+    value.trim() ? null : "Vehicle color is required";
+
+  const validateModel = (value) => {
+    const trimmed = value.trim();
+    if (!trimmed) return "Vehicle model is required";
+    if (trimmed.length < 3) return "Vehicle model must be at least 3 characters";
+    return null;
+  };
 
   // Email Validation
   const handleEmailChange = (e) => {
@@ -101,23 +134,37 @@ export default function CaptainSignup() {
   };
 
   // Submit
-  const handleSignup = () => {
+  const handleSignup = async (e) => {
+    e.preventDefault();
+    const firstErr = validateFirstName(firstName);
+    const lastErr = validateLastName(lastName);
     const emailErr = validateEmail(email);
     const passwordErr = validatePassword(password);
     const confirmErr = validateConfirmPassword(password, confirmPassword);
+    const colErr = validateColor(vehicleColor);
+    const modErr = validateModel(vehicleModel);
     const plateErr = validateNumberPlate(vehiclePlate);
     const capacityErr = validateCapacity(vehicleType, vehicleCapacity);
 
+    setFirstNameError(firstErr || "");
+    setLastNameError(lastErr || "");
     setEmailError(emailErr || "");
     setPasswordError(passwordErr || "");
     setConfirmPasswordError(confirmErr || "");
+    setColorError(colErr || "");
+    setModelError(modErr || "");
     setPlateError(plateErr || "");
     setCapacityError(capacityErr || "");
+    setSubmitError("");
 
     if (
+      firstErr ||
+      lastErr ||
       emailErr ||
       passwordErr ||
       confirmErr ||
+      colErr ||
+      modErr ||
       plateErr ||
       capacityErr
     )
@@ -125,21 +172,29 @@ export default function CaptainSignup() {
 
     const captainData = {
       fullname: {
-        firstName,
-        lastName,
+        firstName: firstName.trim(),
+        ...(lastName.trim() ? { lastName: lastName.trim() } : {}),
       },
-      email,
+      email: email.trim(),
       password,
       vehicle: {
-        color: vehicleColor,
-        plate: vehiclePlate,
+        color: vehicleColor.trim(),
+        plate: vehiclePlate.trim().toUpperCase().replace(/\s+/g, ""),
         capacity: Number(vehicleCapacity),
         vehicleType,
-        vehicleModel,
+        vehicleModel: vehicleModel.trim(),
       },
     };
 
-    console.log(captainData);
+    setLoading(true);
+    try {
+      await registerCaptain(captainData);
+      navigate("/captainhome");
+    } catch (err) {
+      setSubmitError(err.message || "Failed to register captain");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -164,36 +219,55 @@ export default function CaptainSignup() {
             Register your vehicle and start accepting rides.
           </p>
 
-          <div className="mt-8 space-y-4">
-            {/* Name */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="flex gap-3 rounded-2xl bg-[#faf8f5] p-4 border border-black/5">
-                <User size={16} className="opacity-40 mt-1" />
-                <div className="flex-1">
+          <form onSubmit={handleSignup} noValidate>
+            <div className="mt-8 space-y-4">
+              {/* Name */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="flex gap-3 rounded-2xl bg-[#faf8f5] p-4 border border-black/5">
+                  <User size={16} className="opacity-40 mt-1" />
+                  <div className="flex-1">
+                    <p className="text-[10px] uppercase tracking-widest opacity-40">
+                      First Name *
+                    </p>
+                    <input
+                      value={firstName}
+                      onChange={(e) => {
+                        setFirstName(e.target.value);
+                        setFirstNameError(validateFirstName(e.target.value) || "");
+                        setSubmitError("");
+                      }}
+                      placeholder="Utsav"
+                      className={`w-full bg-transparent outline-none mt-1 text-[14px] border-b pb-1 ${
+                        firstNameError ? "border-red-500" : "border-transparent"
+                      }`}
+                    />
+                    {firstNameError && (
+                      <p className="text-xs text-red-500 mt-1">{firstNameError}</p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="rounded-2xl bg-[#faf8f5] p-4 border border-black/5">
                   <p className="text-[10px] uppercase tracking-widest opacity-40">
-                    First Name *
+                    Last Name
                   </p>
                   <input
-                    value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
-                    placeholder="Utsav"
-                    className="w-full bg-transparent outline-none mt-1 text-[14px]"
+                    value={lastName}
+                    onChange={(e) => {
+                      setLastName(e.target.value);
+                      setLastNameError(validateLastName(e.target.value) || "");
+                      setSubmitError("");
+                    }}
+                    placeholder="Kumar"
+                    className={`w-full bg-transparent outline-none mt-1 text-[14px] border-b pb-1 ${
+                      lastNameError ? "border-red-500" : "border-transparent"
+                    }`}
                   />
+                  {lastNameError && (
+                    <p className="text-xs text-red-500 mt-1">{lastNameError}</p>
+                  )}
                 </div>
               </div>
-
-              <div className="rounded-2xl bg-[#faf8f5] p-4 border border-black/5">
-                <p className="text-[10px] uppercase tracking-widest opacity-40">
-                  Last Name
-                </p>
-                <input
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                  placeholder="Kumar"
-                  className="w-full bg-transparent outline-none mt-1 text-[14px]"
-                />
-              </div>
-            </div>
 
             {/* Email */}
             <div className="flex gap-3 rounded-2xl bg-[#faf8f5] p-4 border border-black/5">
@@ -315,10 +389,19 @@ export default function CaptainSignup() {
 
                     <input
                       value={vehicleColor}
-                      onChange={(e) => setVehicleColor(e.target.value)}
+                      onChange={(e) => {
+                        setVehicleColor(e.target.value);
+                        setColorError(validateColor(e.target.value) || "");
+                        setSubmitError("");
+                      }}
                       placeholder="White"
-                      className="w-full bg-transparent outline-none mt-1 text-[14px]"
+                      className={`w-full bg-transparent outline-none mt-1 text-[14px] border-b pb-1 ${
+                        colorError ? "border-red-500" : "border-transparent"
+                      }`}
                     />
+                    {colorError && (
+                      <p className="text-xs text-red-500 mt-1">{colorError}</p>
+                    )}
                   </div>
                 </div>
 
@@ -333,10 +416,19 @@ export default function CaptainSignup() {
 
                     <input
                       value={vehicleModel}
-                      onChange={(e) => setVehicleModel(e.target.value)}
+                      onChange={(e) => {
+                        setVehicleModel(e.target.value);
+                        setModelError(validateModel(e.target.value) || "");
+                        setSubmitError("");
+                      }}
                       placeholder="Hyundai i20"
-                      className="w-full bg-transparent outline-none mt-1 text-[14px]"
+                      className={`w-full bg-transparent outline-none mt-1 text-[14px] border-b pb-1 ${
+                        modelError ? "border-red-500" : "border-transparent"
+                      }`}
                     />
+                    {modelError && (
+                      <p className="text-xs text-red-500 mt-1">{modelError}</p>
+                    )}
                   </div>
                 </div>
 
@@ -425,17 +517,25 @@ export default function CaptainSignup() {
             </div>
           </div>
 
-          {/* Button */}
-          <button
-            onClick={handleSignup}
-            className="mt-7 w-full h-[52px] rounded-full bg-black text-white text-[14px] font-medium flex items-center justify-between px-6 hover:bg-zinc-900 transition"
-          >
-            Register as Captain
+            {submitError && (
+              <p className="mt-4 rounded-xl bg-red-50 border border-red-200 px-4 py-2.5 text-xs text-red-600">
+                {submitError}
+              </p>
+            )}
 
-            <span className="h-8 w-8 rounded-full bg-white text-black grid place-items-center">
-              <ArrowRight size={16} />
-            </span>
-          </button>
+            {/* Button */}
+            <button
+              type="submit"
+              disabled={loading}
+              className="mt-7 w-full h-[52px] rounded-full bg-black text-white text-[14px] font-medium flex items-center justify-between px-6 hover:bg-zinc-900 transition disabled:opacity-60 cursor-pointer"
+            >
+              {loading ? "Registering..." : "Register as Captain"}
+
+              <span className="h-8 w-8 rounded-full bg-white text-black grid place-items-center">
+                <ArrowRight size={16} />
+              </span>
+            </button>
+          </form>
 
           {/* Footer */}
           <div className="mt-6 text-center text-[12px]">
